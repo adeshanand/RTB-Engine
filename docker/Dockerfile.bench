@@ -1,0 +1,53 @@
+FROM ubuntu:22.04 AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV CARGO_HOME=/root/.cargo
+ENV PATH=/root/.cargo/bin:$PATH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    pkg-config \
+    curl \
+    ca-certificates \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+    sh -s -- -y --default-toolchain stable --profile minimal
+
+WORKDIR /workspace
+
+# Dependency cache layer — only invalidated when Cargo manifests change
+COPY Cargo.toml Cargo.lock* ./
+COPY crates/fast-path/Cargo.toml     crates/fast-path/
+COPY crates/bench/Cargo.toml         crates/bench/
+COPY crates/agent/Cargo.toml         crates/agent/
+COPY crates/aamp-protocol/Cargo.toml crates/aamp-protocol/
+COPY crates/shared-types/Cargo.toml  crates/shared-types/
+COPY xtask/Cargo.toml                xtask/
+
+RUN mkdir -p crates/fast-path/src crates/bench/src crates/agent/src \
+             crates/aamp-protocol/src crates/shared-types/src xtask/src && \
+    for lib in agent aamp-protocol shared-types; do \
+        echo "pub fn _stub() {}" > crates/$lib/src/lib.rs; \
+    done && \
+    echo "fn main() {}" > crates/fast-path/src/main.rs && \
+    echo "fn main() {}" > crates/bench/src/main.rs && \
+    echo "fn main() {}" > xtask/src/main.rs
+
+RUN cargo fetch
+
+COPY . .
+RUN cargo build --release --package bench
+
+# ── Runtime image — just the binary ──────────────────────────────────────────
+FROM ubuntu:22.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libssl3 \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /workspace/target/release/bench /usr/local/bin/bench
+
+ENTRYPOINT ["/usr/local/bin/bench"]

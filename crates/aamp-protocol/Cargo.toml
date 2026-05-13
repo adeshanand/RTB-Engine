@@ -1,0 +1,24 @@
+[package]
+name        = "aamp-protocol"
+version.workspace     = true
+edition.workspace     = true
+rust-version.workspace = true
+description = "AAMP: SSP Discovery, Smart Contract negotiation, Budget Guards, log ingestion"
+
+[dependencies]
+shared-types   = { path = "../shared-types" }
+axum           = { workspace = true }
+tokio          = { workspace = true }
+tracing        = { workspace = true }
+anyhow         = { workspace = true }
+thiserror      = { workspace = true }
+serde          = { workspace = true }
+serde_json     = { workspace = true }
+deadpool-redis = { workspace = true }
+reqwest        = { workspace = true }
+prometheus     = { workspace = true }
+futures-lite   = { workspace = true }
+
+[lib]
+name = "aamp_protocol"
+path = "src/lib.rs"

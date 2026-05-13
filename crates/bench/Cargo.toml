@@ -1,0 +1,19 @@
+[package]
+name             = "bench"
+version.workspace     = true
+edition.workspace     = true
+rust-version.workspace = true
+description      = "Constant-arrival-rate RTB benchmark with HDR histogram output"
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"
+
+[dependencies]
+tokio      = { workspace = true }
+reqwest    = { workspace = true }
+serde_json = { workspace = true }
+anyhow     = { workspace = true }
+hdrhistogram = { workspace = true }
+clap         = { workspace = true }
+rand         = { workspace = true }

@@ -1,0 +1,23 @@
+# NOTE: This crate is NOT a member of the workspace because it must be
+# compiled to a BPF target (bpfel-unknown-none), not the host target.
+# Use `cargo xtask ebpf-build` to compile it.
+[package]
+name = "ebpf-xdp"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ebpf-xdp"
+path = "src/main.rs"
+
+[dependencies]
+aya-ebpf = "0.1"
+
+[profile.release]
+# Maximum inlining for eBPF programs: the BPF verifier struggles with large
+# call stacks. LTO + opt-level 3 inline aggressively, keeping the verified
+# basic-block count below the 1M instruction limit on kernels < 5.13.
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

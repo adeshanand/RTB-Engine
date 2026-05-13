@@ -1,0 +1,14 @@
+[package]
+name    = "xtask"
+version = "0.1.0"
+edition = "2021"
+
+# xtask is a workspace member but intentionally has no workspace-dep dependencies.
+# It is a dev-time build-automation tool only — never a runtime dependency.
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"

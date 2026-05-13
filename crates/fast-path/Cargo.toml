@@ -1,0 +1,45 @@
+[package]
+name        = "fast-path"
+version.workspace     = true
+edition.workspace     = true
+rust-version.workspace = true
+description = "Thread-per-core io_uring fast-path: 10M RPS bid-processing engine"
+
+# ── Always-present deps (macOS dev + Linux) ───────────────────────────────────
+[dependencies]
+shared-types       = { path = "../shared-types" }
+aamp-protocol      = { path = "../aamp-protocol" }
+agent              = { path = "../agent" }
+tokio              = { workspace = true }
+tracing            = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow             = { workspace = true }
+thiserror          = { workspace = true }
+serde              = { workspace = true }
+serde_json         = { workspace = true }
+simd-json          = { workspace = true }
+flatbuffers        = { workspace = true }
+bytes              = { workspace = true }
+num_cpus           = { workspace = true }
+signal-hook        = { workspace = true }
+futures-lite       = { workspace = true }
+httparse           = { workspace = true }
+uuid               = { workspace = true }
+
+# ── Linux-only: Glommio thread-per-core executor ─────────────────────────────
+# MUST be in target-cfg to prevent Glommio's build.rs from running ./configure
+# (the liburing submodule) on macOS — that fails before a single Rust file
+# is compiled. This guard is mandatory, not optional.
+[target.'cfg(target_os = "linux")'.dependencies]
+glommio = "0.9"
+
+# ── Linux-only: eBPF/XDP (Phase 3) ───────────────────────────────────────────
+# Non-optional: Phase 3 activates the XDP loader. Conditional on Linux so
+# the Aya crate (which uses Linux-specific syscall bindings) never compiles
+# on macOS.
+[target.'cfg(target_os = "linux")'.dependencies.aya]
+workspace = true
+
+[[bin]]
+name = "fast-path"
+path = "src/main.rs"

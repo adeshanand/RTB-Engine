@@ -1,0 +1,14 @@
+# Build configuration for the eBPF XDP program.
+#
+# The `bpfel-unknown-none` target compiles to little-endian BPF bytecode
+# (required by all modern x86/ARM servers). On big-endian hardware (MIPS,
+# some POWER systems), use `bpfeb-unknown-none` instead.
+#
+# `build-std = ["core"]` provides the `core` crate for the #![no_std] program.
+# Only `core` (not `alloc` or `std`) is available in eBPF programs — there is
+# no heap allocator in the BPF VM.
+[build]
+target = "bpfel-unknown-none"
+
+[unstable]
+build-std = ["core"]

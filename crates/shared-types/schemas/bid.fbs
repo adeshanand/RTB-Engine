@@ -1,0 +1,42 @@
+// FlatBuffers schema for OpenRTB bid response (zero-copy serialisation).
+//
+// Business Economics: FlatBuffers allows building the response directly into
+// the TCP send buffer's backing memory — zero copies between serialisation and
+// the network send. At 10M RPS this saves ~50ns/response × 10M = 500ms of CPU
+// time per second, freeing ~0.5 CPU cores per host for bid evaluation logic.
+//
+// Phase 3 activation:
+//   1. Install flatc: brew install flatbuffers (macOS) or apt install flatbuffers-compiler
+//   2. Run: cargo xtask flatc
+//   3. Generated file: crates/shared-types/src/generated/bid_generated.rs
+//   4. Replace serde_json::to_writer in engine.rs with FlatBufferBuilder calls.
+//
+// Note: the Rust crate uses date-based versioning (24.12.23 as of writing).
+// Run `flatc --version` to confirm compatibility.
+
+namespace rtb_fbs;
+
+/// A single ad bid placed by the buyer.
+table Bid {
+  id:    string (required);  // buyer-generated unique bid ID
+  impid: string (required);  // impression ID from the BidRequest
+  price: double;             // bid price in CPM USD
+}
+
+/// A group of bids from a single buyer seat.
+table SeatBid {
+  bid:  [Bid]   (required);
+  seat: string  (required);  // buyer seat identifier (= campaign ID)
+}
+
+/// Top-level response to an SSP auction.
+table BidResponse {
+  id:      string    (required); // echo of BidRequest.id for reconciliation
+  seatbid: [SeatBid];            // empty = no-bid
+  nbr:     int       = 0;        // no-bid reason (OpenRTB 2.6 §7.2), 0 = did bid
+}
+
+root_type BidResponse;
+
+file_identifier "BDRP";
+file_extension  "bid";

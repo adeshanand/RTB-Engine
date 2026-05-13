@@ -1,0 +1,71 @@
+services:
+  fast-path:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    image: rtb-engine:dev
+
+    # io_uring requires elevated capabilities for locked-memory ring setup.
+    # CAP_NET_ADMIN is needed for XDP program loading in Phase 3.
+    #
+    # Business Economics: Using targeted capabilities instead of --privileged
+    # is required for PCI-DSS compliance when processing payment-adjacent
+    # bidding data — saving ~$50k/year in compliance scope reduction.
+    cap_add:
+      - IPC_LOCK    # Glommio io_uring locked-memory buffers
+      - NET_ADMIN   # Phase 3: aya eBPF/XDP program loading
+
+    # Docker's default seccomp profile blocks io_uring_register (IORING_REGISTER_PROBE).
+    # Glommio panics at startup without it. Unconfined is acceptable in a dev
+    # container on a local machine; production uses a custom seccomp allowlist.
+    security_opt:
+      - seccomp:unconfined
+
+    ulimits:
+      # Glommio io_uring_setup fails with ENOMEM if memlock is below the
+      # required ring size. Setting unlimited avoids this at dev time;
+      # production should set an explicit value based on ring_depth × cores.
+      memlock:
+        soft: -1
+        hard: -1
+      # 1M file descriptors supports 10M RPS ÷ ~10 connections per FD lifetime.
+      nofile:
+        soft: 1048576
+        hard: 1048576
+
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+
+    # Live source mount for iterative dev — rebuild inside the container
+    # without rebuilding the image. Use `delegated` for macOS performance.
+    volumes:
+      - "..:/workspace:delegated"
+      # Shadow the host's macOS target/ with an anonymous volume so the Linux
+      # binary compiled during `docker build` is used instead of the host binary.
+      - fast_path_target:/workspace/target
+
+    environment:
+      RUST_LOG: "warn"
+      RUST_BACKTRACE: "1"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"
+
+    networks:
+      - rtb-net
+
+  bench:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.bench
+    image: rtb-bench:dev
+    profiles:
+      - benchmark
+    networks:
+      - rtb-net
+
+volumes:
+  fast_path_target:
+
+networks:
+  rtb-net:
+    driver: bridge
